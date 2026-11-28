@@ -1,0 +1,119 @@
+# Spec V4.3.3 quality gate in CI (QD-V433 §1), laid out as in KC CircuitBreaker.
+# Actions are pinned by commit SHA and Redis images by digest (§32;
+# CVE-2025-30066); the comment after each pin names the release it resolves to.
+# Installation needs kariricode/contract 2.11.0 on Packagist (QD-V433 §5).
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    name: Gates · PHP 8.4 · Redis ${{ matrix.redis }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - redis: '5.0'   # documented minimum
+            image: redis:5.0.14-alpine@sha256:1a3c609295332f1ce603948142a132656c92a08149d7096e203058533c415b8c
+          - redis: '7.4'
+            image: redis:7.4-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
+    env:
+      COMPOSER_ROOT_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'dev-main' }}
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
+    services:
+      redis:
+        image: ${{ matrix.image }}
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: '8.4'
+          extensions: redis
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      - name: Install the toolchain
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Coding standard (PER-CS 3.0)
+        run: composer cs-check
+
+      - name: PHPStan level max (src and tests)
+        run: composer phpstan
+
+      - name: Psalm level 1
+        run: composer psalm
+
+      - name: Complexity budgets (Spec §13)
+        run: composer complexity
+
+      - name: Unit and Redis integration tests (a skipped test fails the job)
+        run: composer test -- --fail-on-skipped
+
+      - name: Conformance
+        run: composer test-conformance
+
+      - name: Security (validate, secret scan, audit, fail-closed suite)
+        run: composer security
+
+      - name: SBOM (CycloneDX 1.5)
+        if: matrix.redis == '7.4'
+        run: composer sbom
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: matrix.redis == '7.4'
+        with:
+          name: sbom
+          path: sbom.cdx.json
+
+  mutation:
+    name: Mutation testing (MSI and covered MSI ≥ 80)
+    runs-on: ubuntu-24.04
+    env:
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
+    services:
+      redis:
+        image: redis:7.4-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499 # 7.4-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: '8.4'
+          extensions: redis
+          coverage: pcov
+          tools: composer:v2
+
+      - name: Install the toolchain
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Infection
+        run: composer infection

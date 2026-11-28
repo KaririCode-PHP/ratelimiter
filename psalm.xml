@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<psalm errorLevel="1" phpVersion="8.4" findUnusedCode="false" resolveFromConfigFile="true"
+       xmlns="https://getpsalm.org/schema/config">
+    <projectFiles>
+        <directory name="src"/>
+    </projectFiles>
+</psalm>

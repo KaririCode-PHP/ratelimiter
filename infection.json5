@@ -1,0 +1,8 @@
+{
+    // RedisStore is exercised only by the Integration suite: export REDIS_HOST
+    // (database 15 is flushed) before `composer infection`, or its mutants
+    // count as uncovered. Gate: MSI and covered-code MSI >= 80 (ADR-006).
+    "source": {"directories": ["src"]},
+    "testFrameworkOptions": "--testsuite=Unit,Integration",
+    "mutators": {"@default": true}
+}
