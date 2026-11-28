@@ -1,8 +1,22 @@
 {
-    // RedisStore is exercised only by the Integration suite: export REDIS_HOST
-    // (database 15 is flushed) before `composer infection`, or its mutants
-    // count as uncovered. Gate: MSI and covered-code MSI >= 80 (ADR-006).
-    "source": {"directories": ["src"]},
-    "testFrameworkOptions": "--testsuite=Unit,Integration",
-    "mutators": {"@default": true}
+    "$schema": ".kcode/vendor/infection/infection/resources/schema.json",
+    // KaririCode Spec V4.3.3 §19.4 and §29.1: MSI >= 80%. RedisStore is
+    // exercised by the integration suite, so export REDIS_HOST first.
+    // `composer mutation` runs one thread: the Redis tests flush database 15,
+    // which every process shares, so parallel mutant runs would fail each
+    // other's tests and count equivalent mutants as killed (ADR-008).
+    "source": { "directories": ["src"] },
+    "timeout": 30,
+    "phpUnit": {
+        "customPath": ".kcode/vendor/bin/phpunit"
+    },
+    "logs": {
+        "text": "build/infection/infection.log",
+        "summary": "build/infection/summary.log"
+    },
+    "mutators": { "@default": true },
+    "minMsi": 80,
+    "minCoveredMsi": 80,
+    "testFramework": "phpunit",
+    "testFrameworkOptions": "--testsuite=unit,integration"
 }

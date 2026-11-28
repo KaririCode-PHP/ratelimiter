@@ -1,6 +1,19 @@
 <?xml version="1.0"?>
-<psalm errorLevel="1" phpVersion="8.4" findUnusedCode="false" resolveFromConfigFile="true"
-       xmlns="https://getpsalm.org/schema/config">
+<psalm
+    errorLevel="1"
+    phpVersion="8.4"
+    findUnusedCode="false"
+    findUnusedBaselineEntry="false"
+    ensureOverrideAttribute="false"
+    resolveFromConfigFile="true"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns="https://getpsalm.org/schema/config"
+    xsi:schemaLocation="https://getpsalm.org/schema/config .kcode/vendor/vimeo/psalm/config.xsd"
+>
+    <!-- No <enableExtensions> for redis: Psalm's stub names the second
+         parameter of Redis::eval() and evalSha() $keys, while phpredis 6 names
+         it $args, which RedisStore passes by name. Psalm reads the loaded
+         extension through reflection instead; CI installs phpredis. -->
     <projectFiles>
         <directory name="src"/>
     </projectFiles>

@@ -22,6 +22,7 @@
     "require": {
         "php": "^8.4",
         "kariricode/contract": "^2.11",
+        "kariricode/exception": "^2.0.2",
         "psr/clock": "^1.0",
         "psr/event-dispatcher": "^1.0",
         "psr/http-factory": "^1.1",
@@ -30,14 +31,7 @@
         "psr/http-server-middleware": "^1.0"
     },
     "require-dev": {
-        "friendsofphp/php-cs-fixer": "^3.64",
-        "infection/infection": "^0.35",
-        "nikic/php-parser": "^5.4",
-        "nyholm/psr7": "^1.8",
-        "phpstan/phpstan": "^2.1",
-        "phpunit/phpunit": "^11.5",
-        "tomasvotruba/cognitive-complexity": "^1.0",
-        "vimeo/psalm": "^6.0"
+        "nyholm/psr7": "^1.8"
     },
     "suggest": {
         "ext-redis": "RedisStore (phpredis >= 6.0, Redis >= 5.0)."
@@ -53,33 +47,35 @@
         }
     },
     "scripts": {
-        "test": "phpunit --testsuite Unit,Integration",
-        "test-integration": "phpunit --testsuite Integration",
-        "test-conformance": "phpunit --testsuite Conformance",
-        "phpstan": "phpstan analyse --memory-limit=1G",
-        "psalm": "psalm --no-cache",
-        "cs-check": "php-cs-fixer fix --dry-run --diff",
-        "complexity": [
-            "@php tools/complexity.php src",
-            "phpstan analyse -c phpstan-complexity.neon --no-progress --memory-limit=1G"
+        "test": "kcode test",
+        "test-unit": "kcode test --testsuite=unit,integration",
+        "test-integration": "kcode test --testsuite=integration",
+        "test-conformance": "kcode test --testsuite=conformance",
+        "phpstan": "kcode run phpstan analyse --no-progress --memory-limit=1G",
+        "psalm": "kcode run psalm --no-cache",
+        "complexity": "@php tools/complexity.php",
+        "mutation": [
+            "Composer\\Config::disableProcessTimeout",
+            "kcode run infection --threads=1 --no-progress --show-mutations"
         ],
-        "infection": "infection --min-msi=80 --min-covered-msi=80 --threads=max",
         "security": [
             "@composer validate --strict",
-            "@php tools/secret-scan.php --self-test",
-            "@php tools/secret-scan.php",
             "@composer audit --locked",
-            "phpunit --group fail-closed"
+            "@composer audit --locked --working-dir=.kcode",
+            "@php tools/secret-scan.php",
+            "@php tools/secret-scan.php --self-test",
+            "kcode test --group=fail-closed"
         ],
-        "sbom": "@php tools/sbom.php",
+        "sbom": "@php tools/sbom.php sbom.cdx.json",
+        "cs-check": "kcode cs:fix --check",
+        "cs-fix": "kcode cs:fix",
         "check": [
             "@cs-check",
             "@phpstan",
             "@psalm",
             "@complexity",
             "@test",
-            "@test-conformance",
-            "@security"
+            "@mutation"
         ]
     },
     "extra": {
@@ -93,13 +89,16 @@
                 "level": 2
             },
             "spec": "4.3.3",
-            "error-code-range": "RL-8300–8399"
+            "error-code-range": "RL 8300–8399"
+        },
+        "branch-alias": {
+            "dev-main": "4.x-dev"
         }
     },
     "config": {
         "sort-packages": true,
-        "allow-plugins": {
-            "infection/extension-installer": true
-        }
-    }
+        "optimize-autoloader": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
 }

@@ -27,6 +27,9 @@ use KaririCode\RateLimiter\ValueObject\KeySecret;
 use KaririCode\RateLimiter\ValueObject\Quota;
 use KaririCode\RateLimiter\ValueObject\RateLimitResult;
 use Nyholm\Psr7\Factory\Psr17Factory;
+use PhpParser\Node;
+use PhpParser\NodeFinder;
+use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
@@ -158,6 +161,18 @@ final class SourceConformanceTest extends TestCase
         }
     }
 
+    public function testCallsWithThreeOrMoreArgumentsNameThem(): void
+    {
+        $offenders = [];
+        foreach (array_keys(self::files()) as $path) {
+            foreach (self::unnamedCallLines(self::read($path)) as $line) {
+                $offenders[] = $path . ':' . $line;
+            }
+        }
+
+        self::assertSame([], $offenders, 'Spec V4.3.3 §30: a method call, static call or `new` with three or more arguments names them');
+    }
+
     public function testEveryExceptionHasOneContractFamilyAndCodesFromTheEcosystemRange(): void
     {
         $codes = [];
@@ -181,7 +196,7 @@ final class SourceConformanceTest extends TestCase
 
         self::assertSame(4, $exceptions);
         self::assertSame(count($codes), count(array_unique($codes)), 'codes are unique');
-        self::assertSame('RL-8300–8399', self::composerExtra('error-code-range'), 'the range the ecosystem map assigns to the RateLimiter');
+        self::assertSame('RL 8300–8399', self::composerExtra('error-code-range'), 'the block CODE-BLOCKS.md of kariricode/exception gives the RateLimiter');
         preg_match_all('/^\| RL-(\d{4}) \|/m', self::read('README.md'), $documented);
         $readme = array_map(intval(...), $documented[1]);
         sort($codes);
@@ -329,6 +344,30 @@ final class SourceConformanceTest extends TestCase
                 }
             }
         }
+    }
+
+    /** @return list<int> start lines of the calls with three or more arguments, spreads aside, one of them positional */
+    private static function unnamedCallLines(string $code): array
+    {
+        $calls = (new NodeFinder())->find(
+            (new ParserFactory())->createForHostVersion()->parse($code) ?? [],
+            static fn(Node $node): bool => $node instanceof Node\Expr\MethodCall
+                || $node instanceof Node\Expr\NullsafeMethodCall
+                || $node instanceof Node\Expr\StaticCall
+                || ($node instanceof Node\Expr\New_ && !$node->class instanceof Node\Stmt\Class_),
+        );
+        $lines = [];
+        foreach ($calls as $call) {
+            if (!$call instanceof Node\Expr\CallLike || $call->isFirstClassCallable()) {
+                continue;
+            }
+            $arguments = array_filter($call->getArgs(), static fn(Node\Arg $argument): bool => !$argument->unpack);
+            if (count($arguments) >= 3 && array_filter($arguments, static fn(Node\Arg $argument): bool => $argument->name === null) !== []) {
+                $lines[] = $call->getStartLine();
+            }
+        }
+
+        return $lines;
     }
 
     /** @return array<string, string> path relative to the root → expected type name */

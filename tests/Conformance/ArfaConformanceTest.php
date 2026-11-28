@@ -52,7 +52,7 @@ final class ArfaConformanceTest extends TestCase
         self::assertIsArray($require);
         self::assertSame('^2.11', $require['kariricode/contract'] ?? null, 'Resilience ports (2.10) plus exception families and DI (2.11)');
         foreach (array_keys($require) as $package) {
-            self::assertMatchesRegularExpression('#^(php|kariricode/contract|psr/[a-z-]+)$#', (string) $package, 'only the contract and PSR interfaces at runtime');
+            self::assertMatchesRegularExpression('#^(php|kariricode/contract|kariricode/exception|psr/[a-z-]+)$#', (string) $package, 'only the contract, the exception bases and PSR interfaces at runtime');
         }
         self::assertDirectoryDoesNotExist(self::ROOT . '/contract-proposal', 'the proposal now lives in kariricode/contract');
     }
