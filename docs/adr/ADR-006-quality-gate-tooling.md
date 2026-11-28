@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted — amended 2026-10-02 to the toolchain KC CircuitBreaker uses under Spec V4.3.3 |
+| Status | Accepted — amended 2026-10-02 to the toolchain KC CircuitBreaker uses under Spec V4.3.3; superseded by ADR-008 (2026-11-27) in how the tools are installed and run, and in the lock file |
 | Date | 2026-09-30 |
 | Authors | Walmir Silva <walmir.silva@kariricode.org> |
 | Component | `kariricode/rate-limiter` 4.0.0 |
