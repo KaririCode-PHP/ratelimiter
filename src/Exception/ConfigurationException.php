@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\RateLimiter\Exception;
 
-use KaririCode\Contract\Exception\Configuration;
+use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
 
 /**
  * A limiter, quota, policy, secret or HTTP adapter was set up with values it
@@ -29,73 +29,58 @@ use KaririCode\Contract\Exception\Configuration;
  *
  * Example: `new KeySecret('short')` throws 8334: "[RL_8334] Key secret must be at least 32 bytes."
  *
- * References: kariricode/contract 2.11.0 (Exception\Configuration); Spec V4.3.3 §8.4 and E-047; ADR-007.
+ * References: kariricode/exception ConfigurationException (the contract's
+ * Configuration family); Spec V4.3.3 §8.4 and E-047; ADR-007; ADR-009.
  */
-final class ConfigurationException extends RateLimiterException implements Configuration
+final class ConfigurationException extends ConfigurationFailure
 {
-    public const int INVALID_QUOTA = 8330;
-
-    public const int INVALID_SCALE_FACTOR = 8331;
-
-    public const int INVALID_NAME = 8332;
-
-    public const int INVALID_TIERS = 8333;
-
-    public const int WEAK_SECRET = 8334;
-
-    public const int INVALID_FLOOR = 8335;
-
-    public const int INVALID_WINDOW = 8336;
-
-    public const int INVALID_COST_SETTING = 8337;
-
-    private function __construct(int $code, string $text)
+    private function __construct(RlCode $code, string $message)
     {
-        parent::__construct(message: self::tagged($code, $text), code: $code);
+        parent::__construct(errorCode: $code, message: $message);
     }
 
     /** @param 'limit'|'period'|'burst' $field */
     public static function invalidQuota(string $field): self
     {
-        return new self(self::INVALID_QUOTA, sprintf('Quota %s must be at least 1.', $field));
+        return new self(RlCode::InvalidQuota, sprintf('Quota %s must be at least 1.', $field));
     }
 
     public static function invalidScaleFactor(): self
     {
-        return new self(self::INVALID_SCALE_FACTOR, 'Quota scale factor must be a finite number above 0.');
+        return new self(RlCode::InvalidScaleFactor, 'Quota scale factor must be a finite number above 0.');
     }
 
     /** @param 'limiter name'|'header policy name' $subject */
     public static function invalidName(string $subject): self
     {
         return new self(
-            self::INVALID_NAME,
+            RlCode::InvalidName,
             sprintf('Invalid %s: use 1 to 64 characters from [a-z0-9_-], starting with a letter or digit.', $subject),
         );
     }
 
     public static function invalidTiers(): self
     {
-        return new self(self::INVALID_TIERS, 'Tier map: the fallback must be one of the defined tiers.');
+        return new self(RlCode::InvalidTiers, 'Tier map: the fallback must be one of the defined tiers.');
     }
 
     public static function weakSecret(int $minimumBytes): self
     {
-        return new self(self::WEAK_SECRET, sprintf('Key secret must be at least %d bytes.', $minimumBytes));
+        return new self(RlCode::WeakSecret, sprintf('Key secret must be at least %d bytes.', $minimumBytes));
     }
 
     public static function invalidFloor(): self
     {
-        return new self(self::INVALID_FLOOR, 'Adaptive quota floor must be above 0 and at most 1.');
+        return new self(RlCode::InvalidFloor, 'Adaptive quota floor must be above 0 and at most 1.');
     }
 
     public static function invalidWindow(): self
     {
-        return new self(self::INVALID_WINDOW, 'Rate-limit window must be at least 1 second.');
+        return new self(RlCode::InvalidWindow, 'Rate-limit window must be at least 1 second.');
     }
 
     public static function invalidCostSetting(): self
     {
-        return new self(self::INVALID_COST_SETTING, 'Middleware cost must be at least 1.');
+        return new self(RlCode::InvalidCostSetting, 'Middleware cost must be at least 1.');
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\RateLimiter\Exception;
 
-use KaririCode\Contract\Exception\Validation;
+use KaririCode\Exception\ValidationException as ValidationFailure;
 
 /**
  * The caller asked for something no amount of waiting can admit, or built a
@@ -23,33 +23,28 @@ use KaririCode\Contract\Exception\Validation;
  *
  * Example: `$limiter->attempt('k', cost: 0)` throws 8300: "[RL_8300] Cost must be at least 1."
  *
- * References: kariricode/contract 2.11.0 (Exception\Validation); Spec V4.3.3 §8.4, E-034 and E-047; ADR-007.
+ * References: kariricode/exception ValidationException (the contract's
+ * Validation family); Spec V4.3.3 §8.4, E-034 and E-047; ADR-007; ADR-009.
  */
-final class ValidationException extends RateLimiterException implements Validation
+final class ValidationException extends ValidationFailure
 {
-    public const int INVALID_COST = 8300;
-
-    public const int COST_ABOVE_CAPACITY = 8301;
-
-    public const int INVALID_DECISION = 8302;
-
-    private function __construct(int $code, string $text)
+    private function __construct(RlCode $code, string $message)
     {
-        parent::__construct(message: self::tagged($code, $text), code: $code);
+        parent::__construct(errorCode: $code, message: $message);
     }
 
     public static function invalidCost(): self
     {
-        return new self(self::INVALID_COST, 'Cost must be at least 1.');
+        return new self(RlCode::InvalidCost, 'Cost must be at least 1.');
     }
 
     public static function costAboveCapacity(): self
     {
-        return new self(self::COST_ABOVE_CAPACITY, "Cost exceeds the limiter's capacity, so it can never be admitted.");
+        return new self(RlCode::CostAboveCapacity, "Cost exceeds the limiter's capacity, so it can never be admitted.");
     }
 
     public static function invalidDecision(): self
     {
-        return new self(self::INVALID_DECISION, 'A decision needs limit >= 1, 0 <= remaining <= limit and a reset time >= 0.');
+        return new self(RlCode::InvalidDecision, 'A decision needs limit >= 1, 0 <= remaining <= limit and a reset time >= 0.');
     }
 }

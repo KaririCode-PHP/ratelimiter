@@ -6,13 +6,14 @@ namespace KaririCode\RateLimiter\Tests\Unit\Provider;
 
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
+use KaririCode\Contract\Exception\NotFound;
 use KaririCode\RateLimiter\Core\Algorithm\SlidingWindowLog;
 use KaririCode\RateLimiter\Core\Algorithm\TokenBucket;
 use KaririCode\RateLimiter\Core\Policy\FixedQuota;
 use KaririCode\RateLimiter\Core\RateLimiter;
 use KaririCode\RateLimiter\Core\RateLimiterRegistry;
 use KaririCode\RateLimiter\Core\Store\InMemoryStore;
-use KaririCode\RateLimiter\Exception\RateLimiterException;
+use KaririCode\RateLimiter\Exception\RlCode;
 use KaririCode\RateLimiter\Exception\UnknownLimiterException;
 use KaririCode\RateLimiter\Provider\RateLimiterServiceProvider;
 use KaririCode\RateLimiter\Tests\Support\FrozenClock;
@@ -79,8 +80,9 @@ final class RateLimiterServiceProviderTest extends TestCase
             self::registry()->get('admin');
             self::fail('An unknown limiter must be reported.');
         } catch (UnknownLimiterException $unknown) {
-            self::assertInstanceOf(RateLimiterException::class, $unknown);
-            self::assertSame(UnknownLimiterException::UNKNOWN_LIMITER, $unknown->getCode());
+            self::assertInstanceOf(NotFound::class, $unknown);
+            self::assertSame(RlCode::UnknownLimiter, $unknown->errorCode);
+            self::assertSame(RlCode::UnknownLimiter->value, $unknown->getCode());
             self::assertSame('[RL_8320] No rate limiter is registered under the requested name.', $unknown->getMessage());
             self::assertStringNotContainsString('admin', $unknown->getMessage(), 'E-047: the requested name is not echoed');
         }

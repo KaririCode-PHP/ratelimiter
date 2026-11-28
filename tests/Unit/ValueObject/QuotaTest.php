@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\RateLimiter\Tests\Unit\ValueObject;
 
 use KaririCode\RateLimiter\Exception\ConfigurationException;
+use KaririCode\RateLimiter\Exception\RlCode;
 use KaririCode\RateLimiter\ValueObject\Quota;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -35,7 +36,7 @@ final class QuotaTest extends TestCase
     public function testRejectsNonPositiveValues(int $limit, int $periodSeconds, ?int $burst): void
     {
         $this->expectException(ConfigurationException::class);
-        $this->expectExceptionCode(ConfigurationException::INVALID_QUOTA);
+        $this->expectExceptionCode(RlCode::InvalidQuota->value);
 
         Quota::of(limit: $limit, periodSeconds: $periodSeconds, burst: $burst);
     }
@@ -77,7 +78,7 @@ final class QuotaTest extends TestCase
     public function testScalingRejectsZero(): void
     {
         $this->expectException(ConfigurationException::class);
-        $this->expectExceptionCode(ConfigurationException::INVALID_SCALE_FACTOR);
+        $this->expectExceptionCode(RlCode::InvalidScaleFactor->value);
 
         Quota::perMinute(10)->scaled(0.0);
     }

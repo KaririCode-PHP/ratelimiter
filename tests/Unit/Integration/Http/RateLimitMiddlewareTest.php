@@ -11,6 +11,7 @@ use KaririCode\RateLimiter\Core\Policy\FixedQuota;
 use KaririCode\RateLimiter\Core\RateLimiter;
 use KaririCode\RateLimiter\Core\Store\InMemoryStore;
 use KaririCode\RateLimiter\Exception\ConfigurationException;
+use KaririCode\RateLimiter\Exception\RlCode;
 use KaririCode\RateLimiter\Integration\Http\RateLimitHeaders;
 use KaririCode\RateLimiter\Integration\Http\RateLimitMiddleware;
 use KaririCode\RateLimiter\Tests\Support\FailingStore;
@@ -163,7 +164,7 @@ final class RateLimitMiddlewareTest extends TestCase
     public function testRejectsACostBelowOne(): void
     {
         $this->expectException(ConfigurationException::class);
-        $this->expectExceptionCode(ConfigurationException::INVALID_COST_SETTING);
+        $this->expectExceptionCode(RlCode::InvalidCostSetting->value);
 
         $this->middleware(Quota::perMinute(1), cost: 0);
     }
@@ -171,7 +172,7 @@ final class RateLimitMiddlewareTest extends TestCase
     public function testHeadersRejectAnInvalidPolicyName(): void
     {
         $this->expectException(ConfigurationException::class);
-        $this->expectExceptionCode(ConfigurationException::INVALID_NAME);
+        $this->expectExceptionCode(RlCode::InvalidName->value);
 
         new RateLimitHeaders(policy: 'API "v1"', windowSeconds: 60);
     }
@@ -179,7 +180,7 @@ final class RateLimitMiddlewareTest extends TestCase
     public function testHeadersRejectAnEmptyWindow(): void
     {
         $this->expectException(ConfigurationException::class);
-        $this->expectExceptionCode(ConfigurationException::INVALID_WINDOW);
+        $this->expectExceptionCode(RlCode::InvalidWindow->value);
 
         new RateLimitHeaders(policy: 'api', windowSeconds: 0);
     }

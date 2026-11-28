@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\RateLimiter\Tests\Unit\ValueObject;
 
 use KaririCode\Contract\Resilience\RateLimitDecision;
+use KaririCode\RateLimiter\Exception\RlCode;
 use KaririCode\RateLimiter\Exception\ValidationException;
 use KaririCode\RateLimiter\ValueObject\RateLimitResult;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -33,7 +34,7 @@ final class RateLimitResultTest extends TestCase
     public function testRemainingAboveLimitIsRejected(): void
     {
         $this->expectException(ValidationException::class);
-        $this->expectExceptionCode(ValidationException::INVALID_DECISION);
+        $this->expectExceptionCode(RlCode::InvalidDecision->value);
 
         RateLimitResult::allowed(limit: 10, remaining: 11, resetAfterMs: 0);
     }
@@ -66,7 +67,7 @@ final class RateLimitResultTest extends TestCase
                 $build();
                 self::fail('A broken invariant must be rejected.');
             } catch (ValidationException $rejected) {
-                self::assertSame(ValidationException::INVALID_DECISION, $rejected->getCode());
+                self::assertSame(RlCode::InvalidDecision->value, $rejected->getCode());
             }
         }
     }

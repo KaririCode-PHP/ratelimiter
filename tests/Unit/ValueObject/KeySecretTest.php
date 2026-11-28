@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\RateLimiter\Tests\Unit\ValueObject;
 
 use KaririCode\RateLimiter\Exception\ConfigurationException;
+use KaririCode\RateLimiter\Exception\RlCode;
 use KaririCode\RateLimiter\ValueObject\KeySecret;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -37,7 +38,7 @@ final class KeySecretTest extends TestCase
             new KeySecret(str_repeat('s', KeySecret::MIN_BYTES - 1));
             self::fail('A 31-byte secret must be rejected.');
         } catch (ConfigurationException $weak) {
-            self::assertSame(ConfigurationException::WEAK_SECRET, $weak->getCode());
+            self::assertSame(RlCode::WeakSecret->value, $weak->getCode());
             self::assertSame('[RL_8334] Key secret must be at least 32 bytes.', $weak->getMessage());
         }
 

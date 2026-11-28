@@ -12,6 +12,7 @@ use KaririCode\RateLimiter\Core\Policy\TieredQuota;
 use KaririCode\RateLimiter\Core\RateLimiter;
 use KaririCode\RateLimiter\Core\Store\InMemoryStore;
 use KaririCode\RateLimiter\Exception\ConfigurationException;
+use KaririCode\RateLimiter\Exception\RlCode;
 use KaririCode\RateLimiter\Exception\ValidationException;
 use KaririCode\RateLimiter\Tests\Support\FrozenClock;
 use KaririCode\RateLimiter\ValueObject\KeySecret;
@@ -67,7 +68,7 @@ final class QuotaPolicyTest extends TestCase
     public function testTieredQuotaRejectsAnUndefinedFallback(): void
     {
         $this->expectException(ConfigurationException::class);
-        $this->expectExceptionCode(ConfigurationException::INVALID_TIERS);
+        $this->expectExceptionCode(RlCode::InvalidTiers->value);
         $this->expectExceptionMessage('[RL_8333] Tier map: the fallback must be one of the defined tiers.');
 
         new TieredQuota(
@@ -138,7 +139,7 @@ final class QuotaPolicyTest extends TestCase
     public function testAdaptiveQuotaRejectsFloorsOutsideZeroToOne(float $floor): void
     {
         $this->expectException(ConfigurationException::class);
-        $this->expectExceptionCode(ConfigurationException::INVALID_FLOOR);
+        $this->expectExceptionCode(RlCode::InvalidFloor->value);
 
         new AdaptiveQuota(new FixedQuota(Quota::perMinute(10)), self::signal(0.0), $floor);
     }
@@ -164,7 +165,7 @@ final class QuotaPolicyTest extends TestCase
         self::assertTrue($limiter->attempt('k', cost: 2)->allowed);
 
         $this->expectException(ValidationException::class);
-        $this->expectExceptionCode(ValidationException::COST_ABOVE_CAPACITY);
+        $this->expectExceptionCode(RlCode::CostAboveCapacity->value);
         $limiter->attempt('k', cost: 3);
     }
 

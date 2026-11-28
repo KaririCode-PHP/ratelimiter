@@ -18,6 +18,7 @@ use KaririCode\RateLimiter\Enum\FailureMode;
 use KaririCode\RateLimiter\Event\RateLimitEvaluated;
 use KaririCode\RateLimiter\Event\RateLimitStoreFailed;
 use KaririCode\RateLimiter\Exception\ConfigurationException;
+use KaririCode\RateLimiter\Exception\RlCode;
 use KaririCode\RateLimiter\Exception\StoreUnavailableException;
 use KaririCode\RateLimiter\Exception\ValidationException;
 use KaririCode\RateLimiter\Tests\Support\FailingStore;
@@ -107,7 +108,7 @@ final class RateLimiterTest extends TestCase
     public function testRejectsCostsBelowOne(int $cost): void
     {
         $this->expectException(ValidationException::class);
-        $this->expectExceptionCode(ValidationException::INVALID_COST);
+        $this->expectExceptionCode(RlCode::InvalidCost->value);
 
         $this->limiter()->attempt('k', $cost);
     }
@@ -121,7 +122,7 @@ final class RateLimiterTest extends TestCase
             $limiter->attempt('k', cost: 4);
             self::fail('A cost above capacity must be rejected.');
         } catch (ValidationException $rejected) {
-            self::assertSame(ValidationException::COST_ABOVE_CAPACITY, $rejected->getCode());
+            self::assertSame(RlCode::CostAboveCapacity->value, $rejected->getCode());
         }
 
         self::assertSame(3, $limiter->capacityFor('k'), 'the query that avoids 8301 (E-034)');
@@ -146,7 +147,7 @@ final class RateLimiterTest extends TestCase
     public function testRejectsNamesThatCannotBePartOfTheStorageKey(string $name): void
     {
         $this->expectException(ConfigurationException::class);
-        $this->expectExceptionCode(ConfigurationException::INVALID_NAME);
+        $this->expectExceptionCode(RlCode::InvalidName->value);
 
         new RateLimiter(
             name: $name,
@@ -223,7 +224,7 @@ final class RateLimiterTest extends TestCase
         self::assertSame('api', $failed->limiter);
         self::assertSame(FailureMode::FailClosed, $failed->mode);
         self::assertSame(StoreUnavailableException::class, $failed->failure);
-        self::assertSame(StoreUnavailableException::UNREACHABLE, $failed->code);
+        self::assertSame(RlCode::StoreUnreachable->value, $failed->code);
         self::assertInstanceOf(RateLimitEvaluated::class, $evaluated);
         self::assertSame($result, $evaluated->result);
     }
@@ -265,7 +266,7 @@ final class RateLimiterTest extends TestCase
     public function testResetSurfacesAnUnavailableStore(): void
     {
         $this->expectException(StoreUnavailableException::class);
-        $this->expectExceptionCode(StoreUnavailableException::UNREACHABLE);
+        $this->expectExceptionCode(RlCode::StoreUnreachable->value);
 
         $this->limiter(store: new FailingStore())->reset('k');
     }

@@ -15,6 +15,7 @@ use KaririCode\RateLimiter\Core\RateLimiter;
 use KaririCode\RateLimiter\Core\Store\InMemoryStore;
 use KaririCode\RateLimiter\Core\Store\RedisStore;
 use KaririCode\RateLimiter\Event\RateLimitStoreFailed;
+use KaririCode\RateLimiter\Exception\RlCode;
 use KaririCode\RateLimiter\Exception\StoreUnavailableException;
 use KaririCode\RateLimiter\Tests\Support\FrozenClock;
 use KaririCode\RateLimiter\Tests\Support\RecordingDispatcher;
@@ -239,7 +240,7 @@ final class RedisStoreTest extends TestCase
             (new RedisStore($this->redis))->evaluate('rl:wrongtype', new TokenBucket(), Quota::perMinute(5), 1);
             self::fail('A WRONGTYPE reply must be reported.');
         } catch (StoreUnavailableException $rejected) {
-            self::assertSame(StoreUnavailableException::COMMAND_REJECTED, $rejected->getCode());
+            self::assertSame(RlCode::CommandRejected->value, $rejected->getCode());
             self::assertSame('[RL_8311] Rate-limit store rejected the command (WRONGTYPE).', $rejected->getMessage());
         }
 
@@ -290,7 +291,7 @@ final class RedisStoreTest extends TestCase
         };
 
         $this->expectException(StoreUnavailableException::class);
-        $this->expectExceptionCode(StoreUnavailableException::MALFORMED_REPLY);
+        $this->expectExceptionCode(RlCode::MalformedReply->value);
 
         (new RedisStore($this->redis))->evaluate('rl:broken', $algorithm, Quota::perMinute(5), 1);
     }
@@ -317,7 +318,7 @@ final class RedisStoreTest extends TestCase
                 $limiter($resetConnection)->reset('user@example.com');
                 self::fail('reset() must surface an unavailable store.');
             } catch (StoreUnavailableException $unavailable) {
-                self::assertSame(StoreUnavailableException::UNREACHABLE, $unavailable->getCode());
+                self::assertSame(RlCode::StoreUnreachable->value, $unavailable->getCode());
                 self::assertInstanceOf(\RedisException::class, $unavailable->getPrevious());
             }
         } finally {
@@ -328,7 +329,7 @@ final class RedisStoreTest extends TestCase
         self::assertTrue($decision->degraded);
         $failed = $events->events[0] ?? null;
         self::assertInstanceOf(RateLimitStoreFailed::class, $failed);
-        self::assertSame(StoreUnavailableException::UNREACHABLE, $failed->code);
+        self::assertSame(RlCode::StoreUnreachable->value, $failed->code);
     }
 
     private function connect(float $readTimeout = 2.0): \Redis

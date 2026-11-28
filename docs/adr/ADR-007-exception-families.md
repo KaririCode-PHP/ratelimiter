@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted; amended by ADR-009 (2026-11-27): the exceptions extend the kariricode/exception bases and the codes live in `RlCode` |
 | Date | 2026-10-02 |
 | Authors | Walmir Silva <walmir.silva@kariricode.org> |
 | Component | `kariricode/rate-limiter` 4.0.0 |

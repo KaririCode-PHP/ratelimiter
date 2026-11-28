@@ -6,6 +6,7 @@ namespace KaririCode\RateLimiter\Tests\Conformance;
 
 use KaririCode\Contract\Exception\Configuration;
 use KaririCode\Contract\Exception\ContainerFailure;
+use KaririCode\Contract\Exception\ExceptionInterface;
 use KaririCode\Contract\Exception\NotFound;
 use KaririCode\Contract\Exception\Protocol;
 use KaririCode\Contract\Exception\Runtime;
@@ -18,7 +19,7 @@ use KaririCode\RateLimiter\Core\Policy\TieredQuota;
 use KaririCode\RateLimiter\Core\RateLimiter;
 use KaririCode\RateLimiter\Core\RateLimiterRegistry;
 use KaririCode\RateLimiter\Core\Store\InMemoryStore;
-use KaririCode\RateLimiter\Exception\RateLimiterException;
+use KaririCode\RateLimiter\Exception\RlCode;
 use KaririCode\RateLimiter\Exception\StoreUnavailableException;
 use KaririCode\RateLimiter\Integration\Http\RateLimitHeaders;
 use KaririCode\RateLimiter\Integration\Http\RateLimitMiddleware;
@@ -86,10 +87,7 @@ final class SourceConformanceTest extends TestCase
             if ($type->isInterface() || $type->isEnum()) {
                 continue;
             }
-            if ($type->isAbstract()) {
-                self::assertSame(RateLimiterException::class, $type->getName(), 'the exception base is the only abstract class');
-                continue;
-            }
+            self::assertFalse($type->isAbstract(), $type->getName() . ' is concrete: the exceptions extend the kariricode/exception bases (ADR-009)');
             self::assertTrue($type->isFinal(), $type->getName() . ' is final');
             if (!$type->isReadOnly() && !$type->isSubclassOf(\Throwable::class)) {
                 $mutable[] = $type->getName();
@@ -143,11 +141,12 @@ final class SourceConformanceTest extends TestCase
         foreach (self::types() as $type) {
             $name = $type->getName();
             if (enum_exists($name)) {
-                self::assertFalse((new \ReflectionEnum($name))->isBacked(), 'E-003: ' . $name);
+                // RlCode is the one exception: kariricode/exception's ErrorCode is an int-backed enum (ADR-009).
+                self::assertSame($name === RlCode::class, (new \ReflectionEnum($name))->isBacked(), 'E-003: ' . $name);
                 $enums++;
             }
         }
-        self::assertSame(1, $enums, 'FailureMode is the only enum');
+        self::assertSame(2, $enums, 'FailureMode and the error-code table RlCode are the only enums');
     }
 
     public function testInheritanceWithinTheComponentStaysShallow(): void
@@ -175,27 +174,27 @@ final class SourceConformanceTest extends TestCase
 
     public function testEveryExceptionHasOneContractFamilyAndCodesFromTheEcosystemRange(): void
     {
-        $codes = [];
         $exceptions = 0;
         foreach (self::types() as $type) {
-            if (!$type->isSubclassOf(\Throwable::class) || $type->isAbstract()) {
+            if (!$type->isSubclassOf(\Throwable::class)) {
                 continue;
             }
             $exceptions++;
-            self::assertTrue($type->isSubclassOf(RateLimiterException::class), $type->getName());
+            $base = $type->getParentClass();
+            self::assertNotFalse($base, $type->getName());
+            self::assertSame('KaririCode\\Exception', $base->getNamespaceName(), $type->getName() . ' extends a kariricode/exception family base (ADR-009)');
             $families = array_values(array_filter(self::FAMILIES, static fn(string $family): bool => $type->implementsInterface($family)));
             self::assertCount(1, $families, $type->getName() . ' implements exactly one family (contract 2.11.0, §8.4)');
-            foreach ($type->getReflectionConstants() as $constant) {
-                $code = $constant->getValue();
-                self::assertIsInt($code);
-                self::assertGreaterThanOrEqual(8300, $code, $constant->getName());
-                self::assertLessThanOrEqual(8399, $code, $constant->getName());
-                $codes[] = $code;
-            }
+            $own = array_filter($type->getReflectionConstants(), static fn(\ReflectionClassConstant $constant): bool => $constant->getDeclaringClass()->getName() === $type->getName());
+            self::assertSame([], $own, $type->getName() . ': codes live in RlCode, not in class constants');
         }
 
         self::assertSame(4, $exceptions);
-        self::assertSame(count($codes), count(array_unique($codes)), 'codes are unique');
+        self::assertSame('RL', RlCode::prefix());
+        $codes = array_map(static fn(RlCode $case): int => $case->value, RlCode::cases());
+        foreach ($codes as $code) {
+            self::assertTrue(RlCode::block()->contains($code), (string) $code);
+        }
         self::assertSame('RL 8300–8399', self::composerExtra('error-code-range'), 'the block CODE-BLOCKS.md of kariricode/exception gives the RateLimiter');
         preg_match_all('/^\| RL-(\d{4}) \|/m', self::read('README.md'), $documented);
         $readme = array_map(intval(...), $documented[1]);
@@ -247,7 +246,7 @@ final class SourceConformanceTest extends TestCase
             try {
                 $attempt();
                 self::fail('Expected a rejection for ' . $sentinel);
-            } catch (RateLimiterException $rejected) {
+            } catch (ExceptionInterface $rejected) {
                 self::assertStringNotContainsString((string) $sentinel, $rejected->getMessage());
                 self::assertMatchesRegularExpression('/^\[RL_83\d\d\] /', $rejected->getMessage());
                 self::assertSame((int) substr($rejected->getMessage(), 4, 4), $rejected->getCode());

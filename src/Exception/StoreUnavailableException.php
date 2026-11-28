@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\RateLimiter\Exception;
 
-use KaririCode\Contract\Exception\Runtime;
+use KaririCode\Exception\RuntimeException;
 
 /**
  * The store could not produce an answer. RateLimiter turns it into a decision
@@ -25,24 +25,20 @@ use KaririCode\Contract\Exception\Runtime;
  *
  * Example: `$limiter->reset($key)` with Redis down throws 8310: "[RL_8310] Rate-limit store is unreachable."
  *
- * References: kariricode/contract 2.11.0 (Exception\Runtime; Resilience\RateLimiter::reset()); ADR-002; ADR-003.
+ * References: kariricode/exception RuntimeException (the contract's Runtime
+ * family); kariricode/contract Resilience\RateLimiter::reset(); ADR-002;
+ * ADR-003; ADR-009.
  */
-final class StoreUnavailableException extends RateLimiterException implements Runtime
+final class StoreUnavailableException extends RuntimeException
 {
-    public const int UNREACHABLE = 8310;
-
-    public const int COMMAND_REJECTED = 8311;
-
-    public const int MALFORMED_REPLY = 8312;
-
-    private function __construct(int $code, string $text, ?\Throwable $previous = null)
+    private function __construct(RlCode $code, string $message, ?\Throwable $previous = null)
     {
-        parent::__construct(message: self::tagged($code, $text), code: $code, previous: $previous);
+        parent::__construct(errorCode: $code, message: $message, previous: $previous);
     }
 
     public static function unreachable(\Throwable $previous): self
     {
-        return new self(code: self::UNREACHABLE, text: 'Rate-limit store is unreachable.', previous: $previous);
+        return new self(code: RlCode::StoreUnreachable, message: 'Rate-limit store is unreachable.', previous: $previous);
     }
 
     /**
@@ -58,11 +54,11 @@ final class StoreUnavailableException extends RateLimiterException implements Ru
             default => 'unknown error',
         };
 
-        return new self(self::COMMAND_REJECTED, sprintf('Rate-limit store rejected the command (%s).', $kind));
+        return new self(RlCode::CommandRejected, sprintf('Rate-limit store rejected the command (%s).', $kind));
     }
 
     public static function malformedReply(): self
     {
-        return new self(self::MALFORMED_REPLY, 'Rate-limit store returned a malformed reply.');
+        return new self(RlCode::MalformedReply, 'Rate-limit store returned a malformed reply.');
     }
 }
