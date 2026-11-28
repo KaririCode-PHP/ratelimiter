@@ -4,7 +4,7 @@ Atomic, distributed rate limiting for PHP 8.4. Each decision is one Redis script
 
 | Package | ARFA | ASVS | Spec | Errors |
 |---|---|---|---|---|
-| `kariricode/rate-limiter` 4.0.0 | 1.3 · level 1 | 5.0 · level 2 | V4.3.3 | RL-8300–8399 |
+| `kariricode/rate-limiter` 4.0.0 | 1.3 · level 1 | 5.0 · level 2 | V4.3.3 | RL 8300–8399 |
 
 ## 1. Why
 
@@ -16,13 +16,7 @@ Version 3.1 could not run (compile error in `RateLimitResult`, wrong phpredis ca
 composer require kariricode/rate-limiter
 ```
 
-PHP ^8.4 and `kariricode/contract` ^2.11 (the `Resilience` ports, the exception families and the DI interfaces). `RedisStore` needs ext-redis ≥ 6.0 and Redis ≥ 5.0 (scripts read `TIME`, which needs effects replication; the Redis suite passes on 5.0.14 and 7.0.15).
-
-`kariricode/contract` 2.11.0 is not on Packagist yet. Until it is, point Composer at a checkout of it:
-
-```bash
-composer config repositories.kariricode-contract path ../contract
-```
+PHP ^8.4, `kariricode/contract` ^2.11 (the `Resilience` ports, the exception families and the DI interfaces) and `kariricode/exception` ^2.0.2 (the family bases and the code table). `RedisStore` needs ext-redis ≥ 6.0 and Redis ≥ 5.0 (scripts read `TIME`, which needs effects replication; CI runs the Redis suite on 5.0.14 and 7.4).
 
 Every limiter needs a `KeySecret`: at least 32 bytes, the same in every process that shares the store, kept outside the code (e.g. `bin2hex(random_bytes(32))` in the environment). It keys the digests that replace raw keys in Redis and in events.
 
@@ -164,25 +158,25 @@ The provider implements `KaririCode\Contract\DI\ServiceProvider`. `FailureMode::
 
 ## 10. Error Codes
 
-Codes come from the range the ecosystem map assigns to the RateLimiter; `getCode()` returns the integer, messages start with `[RL_83xx]` and never repeat the rejected value (Spec V4.3.3 E-047). Each exception implements one family of `kariricode/contract` 2.11.0.
+Codes come from block 8300–8399, which CODE-BLOCKS.md of `kariricode/exception` registers for the RateLimiter under the prefix RL. `$e->errorCode` is the `RlCode` case and `getCode()` its integer; messages start with `[RL_83xx]` and never repeat the rejected value (Spec V4.3.3 E-047). Each exception extends the `kariricode/exception` base of one family of `kariricode/contract` 2.11 (ADR-009).
 
-| Code | Exception (family) | Factory | Meaning |
-|---|---|---|---|
-| RL-8300 | `ValidationException` (Validation) | `invalidCost` | `attempt()` with a cost below 1 |
-| RL-8301 | `ValidationException` (Validation) | `costAboveCapacity` | the cost can never be admitted; check `capacityFor()` first |
-| RL-8302 | `ValidationException` (Validation) | `invalidDecision` | a `RateLimitResult` outside its invariants |
-| RL-8310 | `StoreUnavailableException` (Runtime) | `unreachable` | connection error or timeout |
-| RL-8311 | `StoreUnavailableException` (Runtime) | `commandRejected` | Redis error reply (only its class is kept) |
-| RL-8312 | `StoreUnavailableException` (Runtime) | `malformedReply` | unexpected script reply |
-| RL-8320 | `UnknownLimiterException` (NotFound) | `notRegistered` | registry lookup of an unregistered name |
-| RL-8330 | `ConfigurationException` (Configuration) | `invalidQuota` | quota limit, period or burst below 1 |
-| RL-8331 | `ConfigurationException` (Configuration) | `invalidScaleFactor` | `Quota::scaled()` factor not finite and above 0 |
-| RL-8332 | `ConfigurationException` (Configuration) | `invalidName` | limiter or header policy name |
-| RL-8333 | `ConfigurationException` (Configuration) | `invalidTiers` | the fallback tier is not defined |
-| RL-8334 | `ConfigurationException` (Configuration) | `weakSecret` | `KeySecret` shorter than 32 bytes |
-| RL-8335 | `ConfigurationException` (Configuration) | `invalidFloor` | `AdaptiveQuota` floor outside (0, 1] |
-| RL-8336 | `ConfigurationException` (Configuration) | `invalidWindow` | `RateLimitHeaders` window below 1 second |
-| RL-8337 | `ConfigurationException` (Configuration) | `invalidCostSetting` | `RateLimitMiddleware` cost below 1 |
+| Code | `RlCode` case | Exception (family) | Factory | Meaning |
+|---|---|---|---|---|
+| RL-8300 | `InvalidCost` | `ValidationException` (Validation) | `invalidCost` | `attempt()` with a cost below 1 |
+| RL-8301 | `CostAboveCapacity` | `ValidationException` (Validation) | `costAboveCapacity` | the cost can never be admitted; check `capacityFor()` first |
+| RL-8302 | `InvalidDecision` | `ValidationException` (Validation) | `invalidDecision` | a `RateLimitResult` outside its invariants |
+| RL-8310 | `StoreUnreachable` | `StoreUnavailableException` (Runtime) | `unreachable` | connection error or timeout |
+| RL-8311 | `CommandRejected` | `StoreUnavailableException` (Runtime) | `commandRejected` | Redis error reply (only its class is kept) |
+| RL-8312 | `MalformedReply` | `StoreUnavailableException` (Runtime) | `malformedReply` | unexpected script reply |
+| RL-8320 | `UnknownLimiter` | `UnknownLimiterException` (NotFound) | `notRegistered` | registry lookup of an unregistered name |
+| RL-8330 | `InvalidQuota` | `ConfigurationException` (Configuration) | `invalidQuota` | quota limit, period or burst below 1 |
+| RL-8331 | `InvalidScaleFactor` | `ConfigurationException` (Configuration) | `invalidScaleFactor` | `Quota::scaled()` factor not finite and above 0 |
+| RL-8332 | `InvalidName` | `ConfigurationException` (Configuration) | `invalidName` | limiter or header policy name |
+| RL-8333 | `InvalidTiers` | `ConfigurationException` (Configuration) | `invalidTiers` | the fallback tier is not defined |
+| RL-8334 | `WeakSecret` | `ConfigurationException` (Configuration) | `weakSecret` | `KeySecret` shorter than 32 bytes |
+| RL-8335 | `InvalidFloor` | `ConfigurationException` (Configuration) | `invalidFloor` | `AdaptiveQuota` floor outside (0, 1] |
+| RL-8336 | `InvalidWindow` | `ConfigurationException` (Configuration) | `invalidWindow` | `RateLimitHeaders` window below 1 second |
+| RL-8337 | `InvalidCostSetting` | `ConfigurationException` (Configuration) | `invalidCostSetting` | `RateLimitMiddleware` cost below 1 |
 
 ## 11. Ecosystem Position
 
@@ -209,13 +203,13 @@ Consumers that only receive the port (DataFlow, ProcessorPipeline, Observability
 | `src/Core/Policy` | 3 | FixedQuota, TieredQuota, AdaptiveQuota |
 | `src/Enum` | 1 | FailureMode |
 | `src/Event` | 2 | RateLimitEvaluated, RateLimitStoreFailed |
-| `src/Exception` | 5 | RateLimiterException (abstract) + 4 family classes |
+| `src/Exception` | 5 | RlCode + 4 exceptions on the kariricode/exception bases |
 | `src/Integration/Http` | 2 | RateLimitMiddleware, RateLimitHeaders |
 | `src/Provider` | 1 | RateLimiterServiceProvider |
-| `tests` | 17 | Unit, Integration (Redis), Conformance |
-| `tools` | 4 | complexity budgets and baseline, secret scan, SBOM |
+| `tests` | 19 | Unit, Integration (Redis), Conformance |
+| `tools` | 4 | the ecosystem complexity checker and its baseline, secret scan, SBOM |
 
-Details: [docs/README.md](docs/README.md). Quality gates and measured results: [QD-V433](docs/quality/QD-V433-COMPLIANCE.md). Security policy: [SECURITY.md](SECURITY.md).
+Details: [docs/README.md](docs/README.md). Quality gates and measured results: [QD-V433](docs/quality/QD-V433-COMPLIANCE.md). Working on the package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy: [SECURITY.md](SECURITY.md).
 
 ## 13. License
 

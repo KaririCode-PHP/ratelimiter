@@ -23,7 +23,7 @@ Where each decision about `kariricode/rate-limiter` 4.0.0 is written down, and h
                  script() ≡ evaluate()        (ADR-001)
      store down → FailureMode (default FailClosed) + RateLimitStoreFailed (ADR-003)
      every attempt → RateLimitEvaluated → Observability                   (ADR-004)
-     errors → one contract family each, [RL_83xx], no rejected values     (ADR-007)
+     errors → one contract family each, RlCode, [RL_83xx], no rejected values (ADR-007, ADR-009)
 ```
 
 ## Documents
@@ -37,9 +37,11 @@ Where each decision about `kariricode/rate-limiter` 4.0.0 is written down, and h
 | [ADR-005](adr/ADR-005-keyed-key-digests.md) | Why caller keys are digested with a secret, and what happens when it rotates |
 | [ADR-006](adr/ADR-006-quality-gate-tooling.md) | Which tools implement the quality gate and how budgets are counted |
 | [ADR-007](adr/ADR-007-exception-families.md) | Which contract family each exception belongs to, and what messages may say |
+| [ADR-008](adr/ADR-008-toolchain-through-kcode.md) | Why the tools come from KaririCode Devkit and run the committed configs, and why mutation testing runs one thread |
+| [ADR-009](adr/ADR-009-exceptions-and-the-rl-code-block.md) | How the exceptions sit on the kariricode/exception bases and why the codes live in `RlCode` |
 | [SPEC-001](spec/SPEC-001-rate-limiter.md) | Normative behaviour: formulas, keys, errors, HTTP fields, gaps |
 | [THREAT-MODEL](security/THREAT-MODEL.md) | Threats, ASVS scope, fail-closed suite, supply-chain checklist |
-| [QD-V433](quality/QD-V433-COMPLIANCE.md) | Spec V4.3.3 gate evidence — status **PENDING** |
+| [QD-V433](quality/QD-V433-COMPLIANCE.md) | Spec V4.3.3 gate evidence, with its status |
 | [SECURITY](../SECURITY.md) | How to report a vulnerability |
 
 ## ARFA 1.3 — declared level 1
@@ -65,16 +67,16 @@ kariricode-rate-limiter/
 │   │   └── Policy/          FixedQuota · TieredQuota · AdaptiveQuota
 │   ├── Enum/                FailureMode
 │   ├── Event/               RateLimitEvaluated · RateLimitStoreFailed
-│   ├── Exception/           RateLimiterException + Validation, Configuration, StoreUnavailable, UnknownLimiter
+│   ├── Exception/           RlCode + Validation, Configuration, StoreUnavailable, UnknownLimiter
 │   ├── Integration/Http/    RateLimitMiddleware · RateLimitHeaders
 │   └── Provider/            RateLimiterServiceProvider (contract DI\ServiceProvider)
 ├── tests/
 │   ├── Support/             FrozenClock · RecordingDispatcher · FailingStore · RecordingStore
-│   ├── Unit/                one class under test per file; doubles only at interfaces
+│   ├── Unit/                one class under test per file; doubles only at interfaces; ExceptionFamiliesTest
 │   ├── Integration/         RedisStoreTest — Lua against the PHP reference, database 15
-│   └── Conformance/         SourceConformanceTest · ArfaConformanceTest
-├── tools/                   complexity budgets and baseline · secret scan · SBOM
-├── .github/workflows/       CI: gates against Redis 5.0 and 7.4, mutation
+│   └── Conformance/         SourceConformanceTest · ArfaConformanceTest · CodeBlockRegistryTest
+├── tools/                   the ecosystem complexity checker and its baseline · secret scan · SBOM
+├── .github/workflows/       CI: gates against Redis 7.4; the suites against Redis 5.0 and on PHP 8.5, lowest dependencies
 └── docs/                    this folder
 ```
 
@@ -82,21 +84,21 @@ kariricode-rate-limiter/
 
 | Layer | Files | What it proves |
 |---|---|---|
-| Unit | 10 test classes | the five rules (including seeded property checks), limiter, stores, policies, HTTP edge, provider, value objects |
+| Unit | 11 test classes | the five rules (including seeded property checks), limiter, stores, policies, HTTP edge, provider, value objects, exception families |
 | Integration | `RedisStoreTest` | the Lua scripts give the PHP reference's answers against a real Redis; NOSCRIPT, error replies, timeouts |
-| Conformance | 2 test classes | Spec V4.3.3 source rules (families, E-047, C1–C5) and ARFA 1.3 level-1 principles, including every ADR/SPEC reference |
+| Conformance | 3 test classes | Spec V4.3.3 source rules (families, E-047, C1–C5, named arguments), ARFA 1.3 level-1 principles including every ADR/SPEC reference, and `RlCode` against CODE-BLOCKS.md |
 
 ## Running the gate
 
 ```bash
-composer config repositories.kariricode-contract path ../contract   # until contract 2.11.0 is on Packagist
-composer install
-REDIS_HOST=127.0.0.1 composer check    # style, PHPStan, Psalm, complexity, tests, conformance, security
-REDIS_HOST=127.0.0.1 composer infection
+composer install                       # runtime and nyholm/psr7, from composer.lock
+kcode init                             # the toolchain pinned in devkit.php, into .kcode/
+REDIS_HOST=127.0.0.1 composer check    # style, PHPStan, Psalm, complexity, the three suites, mutation
+REDIS_HOST=127.0.0.1 composer security # validate, audit of both locks, secret scan, fail-closed group
 composer sbom                          # writes sbom.cdx.json (CycloneDX 1.5)
 ```
 
-Database 15 of `REDIS_HOST` is flushed by the Redis suite. Without `REDIS_HOST`, the Redis tests are skipped. How each budget is counted: ADR-006.
+Database 15 of `REDIS_HOST` is flushed by the Redis suite, which is why mutation testing runs one thread. Without `REDIS_HOST`, the Redis tests are skipped. How each budget is counted: ADR-006 and ADR-008.
 
 ## References
 

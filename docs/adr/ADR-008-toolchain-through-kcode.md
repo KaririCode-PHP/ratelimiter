@@ -22,7 +22,7 @@ Both reasons are gone:
 | Item | Before (ADR-006) | Now |
 |---|---|---|
 | Tools | `require-dev` | `devkit.php` pins PHPUnit 11.5.56, PHPStan 2.3.7 with tomasvotruba/cognitive-complexity 1.2.0, Psalm 6.19.1, PHP-CS-Fixer 3.95.27 and Infection 0.35.5 |
-| `require-dev` | the whole toolchain | `nyholm/psr7` only: the middleware tests need a PSR-7 and PSR-17 implementation, and it shares `psr/http-message` and `psr/http-factory` with the runtime, so it resolves in the same tree |
+| `require-dev` | the whole toolchain | `nyholm/psr7` ^1.8.2 only: the middleware tests need a PSR-7 and PSR-17 implementation, and it shares `psr/http-message` and `psr/http-factory` with the runtime, so it resolves in the same tree. 1.8.0 and 1.8.1 declare implicitly nullable parameters, which PHP 8.4 deprecates and the suite fails on |
 | `composer phpstan` | level max on `src` and `tests` | level max on `src`, `tests` and `tools`; the cognitive rule runs in the same pass and now reaches the tests |
 | `composer psalm` | level 1 on `src` | unchanged; phpredis is read through reflection, because Psalm's stub names the second parameter of `eval()` and `evalSha()` `$keys` where phpredis 6 says `$args`, the name `RedisStore` passes |
 | `composer complexity` | local checker: cyclomatic, nesting, parameters with a baseline of five constructors, named arguments | the ecosystem checker: cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4. It exempts the constructor of a readonly class whose parameters are all promoted, so the baseline is empty |

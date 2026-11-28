@@ -1,18 +1,20 @@
 # Changelog
 
-## [4.0.0] — Unreleased
+## [Unreleased]
+
+## [4.0.0] — 2026-11-27
 
 Rewrite of 3.1 against Spec V4.3.3 / ARFA 1.3, implementing `KaririCode\Contract\Resilience\RateLimiter` from `kariricode/contract` 2.11. 3.1 could not run (see Fixed); this list is the upgrade guide.
 
 ### Breaking
 - Implements the contract's `RateLimiter`; results expose `allowed`, `limit`, `remaining`, `retryAfter`, `resetAfter` as properties.
-- Requires `kariricode/contract` ^2.11 (not on Packagist yet; see README §2).
+- Requires `kariricode/contract` ^2.11 and `kariricode/exception` ^2.0.2.
 - `RateLimiter(name, algorithm, quotas, store, secret, onStoreFailure, events)`; the `namespace` parameter is gone. `secret` is a required `KeySecret` (≥ 32 bytes) that keys every key digest.
 - `check()` → `peek()`. `attemptBulk()` removed: it consumed partially when a later key was denied.
 - Denials never throw: `throwOnExceeded` and `RateLimitExceededException` removed.
 - `LeakyBucketAlgorithm` → `Gcra`; algorithm classes drop the `Algorithm` suffix.
 - Storage key `rl:{name}:{algorithm}:{HMAC-SHA-256}`: 3.1 counters are ignored.
-- Exceptions: abstract `RateLimiterException` with four final classes, one contract family each — `ValidationException`, `ConfigurationException`, `StoreUnavailableException` (Runtime), `UnknownLimiterException` (NotFound). Codes are integers in the ecosystem range 8300–8399 with a `[RL_83xx]` message prefix; messages never repeat the rejected value.
+- Exceptions: four final classes on the `kariricode/exception` 2.0 family bases, one contract family each — `ValidationException` (Validation, `\DomainException`), `ConfigurationException` (Configuration, `\InvalidArgumentException`), `StoreUnavailableException` (Runtime), `UnknownLimiterException` (NotFound, `\OutOfBoundsException`). Codes are `RlCode` cases in block 8300–8399 (prefix RL), as CODE-BLOCKS.md of `kariricode/exception` registers it; `$e->errorCode` is the case and `getCode()` its integer. Messages start with `[RL_83xx]` and never repeat the rejected value (ADR-007, ADR-009).
 - `RateLimiterServiceProvider` implements `KaririCode\Contract\DI\ServiceProvider`.
 - Array configuration and `RateLimiterConfigValidator` removed; quotas are `Quota` objects.
 
@@ -37,4 +39,5 @@ Rewrite of 3.1 against Spec V4.3.3 / ARFA 1.3, implementing `KaririCode\Contract
 - `Gcra`; stateless `AdaptiveQuota` with the `LoadSignal` port; `FailureMode`; PSR-14 events; IETF `RateLimit`/`RateLimit-Policy` fields; `RateLimiterRegistry`; `RateLimiter::capacityFor()`; Lua↔PHP equivalence suite; conformance suite.
 - `KeySecret`: keyed digests (HMAC-SHA-256) for storage keys and events; the secret stays out of debug output, traces and serialization.
 - `InMemoryStore` evicts expired keys and implements `Countable`.
-- Quality gate as in KC CircuitBreaker: `composer complexity` (with a shrink-only baseline and the named-argument rule), `composer security` (validate, secret scan with self-test, audit, fail-closed group), `composer sbom`; GitHub Actions against Redis 5.0 and 7.4.
+- `RlCode`, the code table, checked against the registry by `CodeBlockRegistryTest`.
+- Quality gates through KaririCode Devkit with the committed configs (ADR-008): `composer complexity` (the ecosystem checker), the named-argument rule in the conformance suite, `composer mutation` (one thread), `composer security` (validate, audit of the runtime and toolchain locks, secret scan with self-test, fail-closed group), `composer sbom`; `composer.lock` committed. GitHub Actions run the gates against Redis 7.4 and the suites against Redis 5.0 and on PHP 8.5 with the lowest dependencies.

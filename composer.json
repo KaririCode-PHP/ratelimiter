@@ -31,7 +31,7 @@
         "psr/http-server-middleware": "^1.0"
     },
     "require-dev": {
-        "nyholm/psr7": "^1.8"
+        "nyholm/psr7": "^1.8.2"
     },
     "suggest": {
         "ext-redis": "RedisStore (phpredis >= 6.0, Redis >= 5.0)."

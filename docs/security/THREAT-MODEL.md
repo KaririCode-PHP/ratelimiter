@@ -63,9 +63,9 @@ V2.4.x was confirmed against OWASP's ASVS 5.0 taxonomy; the V6 identifiers come 
 
 | Item | Status |
 |---|---|
-| `composer.lock` committed | not yet: the only lock resolves `kariricode/contract` from a path repository; committed after the 2.11.0 tag |
-| SBOM | `composer sbom` writes `sbom.cdx.json` (CycloneDX 1.5); runtime components are `kariricode/contract` and the PSR interface packages |
-| Dependencies pinned | runtime: interfaces only; development: locked once the lock file is committed |
+| `composer.lock` committed | yes: runtime and `nyholm/psr7`, resolved from Packagist (ADR-008); kept out of the dist archive |
+| SBOM | `composer sbom` writes `sbom.cdx.json` (CycloneDX 1.5); runtime components are `kariricode/contract`, `kariricode/exception` and the PSR interface packages |
+| Dependencies pinned | runtime: locked in `composer.lock`; toolchain: exact versions in `devkit.php`, locked in `.kcode/composer.lock` and audited by `composer security`; kcode pinned by version and SHA-256 in CI |
 | CI actions and images | pinned by commit SHA and image digest; checkout without persisted credentials |
 | Release signed | release-time step (`git tag -s`); not verifiable before a release |
 | Secret scanning | `tools/secret-scan.php` with self-test: clean |

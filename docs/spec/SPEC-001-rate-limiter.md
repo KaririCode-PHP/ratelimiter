@@ -170,7 +170,7 @@ Key: `rl:{limiter}:{algorithm}:{HMAC-SHA-256(secret, key)}` — 64 hex digits (A
 
 ## 8. Failure model and error codes
 
-Denials are values (`allowed: false`). Exceptions are reserved for caller and configuration errors, an unknown registry name, and a `reset()` that could not run. Codes come from 8300–8399, the range the ecosystem map assigns to the RateLimiter. Each concrete exception extends the abstract `RateLimiterException` and implements exactly one family of kariricode/contract 2.11.0 (Spec V4.3.3 §8.4, ADR-007). Messages start with `[RL_83xx]`, name the setting and the rule, and never repeat the rejected value (E-047).
+Denials are values (`allowed: false`). Exceptions are reserved for caller and configuration errors, an unknown registry name, and a `reset()` that could not run. Codes come from 8300–8399, the block CODE-BLOCKS.md of kariricode/exception registers for the RateLimiter under the prefix RL; they are the cases of `RlCode`, and `$e->errorCode` carries the case. Each exception extends the kariricode/exception base of exactly one family of kariricode/contract 2.11 (Spec V4.3.3 §8.4, ADR-007, ADR-009). Messages start with `[RL_83xx]`, name the setting and the rule, and never repeat the rejected value (E-047).
 
 | Code | Class (family) | Factory | Raised when |
 |---|---|---|---|
@@ -259,10 +259,10 @@ This component declares no hooks (SourceConformanceTest). `RateLimitResult` sati
 
 | ID | Gap | Status |
 |---|---|---|
-| **G-01** | `kariricode/contract` 2.11.0 published | open — this package requires `^2.11` and no longer ships interfaces; development uses a path repository until the tag exists (QD-V433 §5) |
+| **G-01** | `kariricode/contract` 2.11.0 published | closed — 2.11.0 and 2.12.x are on Packagist; `composer.lock` resolves from Packagist and is committed (ADR-008) |
 | **G-02** | Consumers typed against the port | closed — Authenticator, DataFlow, Observability and ProcessorPipeline type against `Resilience\RateLimiter` in their own packages; applications that build limiters pass a `KeySecret` (ADR-005) |
-| **G-03** | `composer complexity` with the tool the ecosystem uses | closed — AST tool with a shrink-only baseline, plus the cognitive-complexity PHPStan rule, as in KC CircuitBreaker (ADR-006) |
-| **G-04** | Error codes checked against the ecosystem map | closed — 8300–8399 (§8) |
+| **G-03** | `composer complexity` with the tool the ecosystem uses | closed — the ecosystem's `tools/complexity.php`, the cognitive-complexity rule in PHPStan and the named-argument rule in the conformance suite (ADR-008) |
+| **G-04** | Error codes checked against the ecosystem map | closed — 8300–8399, checked against CODE-BLOCKS.md by `CodeBlockRegistryTest` (§8, ADR-009) |
 | **G-05** | Keyed digests for storage keys and event digests | closed — HMAC-SHA-256 with `KeySecret` (ADR-005) |
 | **G-06** | Adopt the draft's `quota-exceeded` problem type and `violated-policies` | open — the registration is still pending in the draft |
 | **G-07** | Atomic multi-key limit, replacing 3.1's `attemptBulk()` | open — needs keys in one hash slot and a combined script; the Authenticator charges two limiters in sequence meanwhile |
@@ -274,12 +274,12 @@ This component declares no hooks (SourceConformanceTest). `RateLimitResult` sati
 
 | Area | Files |
 |---|---|
-| `src/` | 33: Contract 4, ValueObject 5, Core 3, Core/Algorithm 5, Core/Store 2, Core/Policy 3, Enum 1, Event 2, Exception 5, Integration/Http 2, Provider 1 |
-| `tests/` | 17: Support 4, Unit 10, Integration 1, Conformance 2 |
-| `tools/` | 4: complexity budgets and their baseline, secret scan, SBOM |
-| `docs/` | 11: the documentation map, seven ADRs, this SPEC, QD-V433, the threat model |
-| `.github/workflows/` | 1: CI, gates against Redis 5.0 and 7.4 plus mutation |
-| root | README, CHANGELOG, LICENSE, SECURITY, composer.json and the tool configurations; `composer.lock` after the contract tag |
+| `src/` | 33: Contract 4, ValueObject 5, Core 3, Core/Algorithm 5, Core/Store 2, Core/Policy 3, Enum 1, Event 2, Exception 5 (`RlCode` and four exceptions), Integration/Http 2, Provider 1 |
+| `tests/` | 19: Support 4, Unit 11, Integration 1, Conformance 3 |
+| `tools/` | 4: the ecosystem complexity checker and its baseline, secret scan, SBOM |
+| `docs/` | 13: the documentation map, nine ADRs, this SPEC, QD-V433, the threat model |
+| `.github/workflows/` | 1: CI, the gates against Redis 7.4, the suites against Redis 5.0 and on PHP 8.5 with the lowest dependencies |
+| root | README, CHANGELOG, CONTRIBUTING, LICENSE, SECURITY, composer.json, composer.lock, devkit.php and the tool configurations |
 
 ## 15. References
 

@@ -1,6 +1,6 @@
 # Security Policy
 
-Report vulnerabilities privately to walmir.silva@kariricode.org, not in a public issue. Include the affected version, a description and, if possible, a reproduction.
+Report vulnerabilities privately, through GitHub's [security advisories](https://github.com/KaririCode-PHP/rate-limiter/security/advisories/new) or to walmir.silva@kariricode.org, not in a public issue. Include the affected version, a description and, if possible, a reproduction.
 
 Supported version: the latest 4.x release.
 
