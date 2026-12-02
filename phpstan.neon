@@ -9,9 +9,8 @@ parameters:
     paths:
         - src
         - tests
-        - tools
     # kcode installs these into .kcode/ (ADR-008): PHPUnit for the tests and
-    # nikic/php-parser for tools/complexity.php and the conformance suite.
+    # nikic/php-parser for the conformance suite.
     scanDirectories:
         - .kcode/vendor/phpunit/phpunit/src
         - .kcode/vendor/nikic/php-parser/lib

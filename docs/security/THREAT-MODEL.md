@@ -68,4 +68,4 @@ V2.4.x was confirmed against OWASP's ASVS 5.0 taxonomy; the V6 identifiers come 
 | Dependencies pinned | runtime: locked in `composer.lock`; toolchain: exact versions in `devkit.php`, locked in `.kcode/composer.lock` and audited by `composer security`; kcode pinned by version and SHA-256 in CI |
 | CI actions and images | pinned by commit SHA and image digest; checkout without persisted credentials |
 | Release signed | release-time step (`git tag -s`); not verifiable before a release |
-| Secret scanning | `tools/secret-scan.php` with self-test: clean |
+| Secret scanning | `kcode secret:scan` with its self-test: clean |

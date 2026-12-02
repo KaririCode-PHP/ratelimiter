@@ -261,7 +261,7 @@ This component declares no hooks (SourceConformanceTest). `RateLimitResult` sati
 |---|---|---|
 | **G-01** | `kariricode/contract` 2.11.0 published | closed — 2.11.0 and 2.12.x are on Packagist; `composer.lock` resolves from Packagist and is committed (ADR-008) |
 | **G-02** | Consumers typed against the port | closed — Authenticator, DataFlow, Observability and ProcessorPipeline type against `Resilience\RateLimiter` in their own packages; applications that build limiters pass a `KeySecret` (ADR-005) |
-| **G-03** | `composer complexity` with the tool the ecosystem uses | closed — the ecosystem's `tools/complexity.php`, the cognitive-complexity rule in PHPStan and the named-argument rule in the conformance suite (ADR-008) |
+| **G-03** | `composer complexity` with the tool the ecosystem uses | closed — the ecosystem's `kcode complexity`, the cognitive-complexity rule in PHPStan and the named-argument rule in the conformance suite (ADR-008) |
 | **G-04** | Error codes checked against the ecosystem map | closed — 8300–8399, checked against CODE-BLOCKS.md by `CodeBlockRegistryTest` (§8, ADR-009) |
 | **G-05** | Keyed digests for storage keys and event digests | closed — HMAC-SHA-256 with `KeySecret` (ADR-005) |
 | **G-06** | Adopt the draft's `quota-exceeded` problem type and `violated-policies` | open — the registration is still pending in the draft |

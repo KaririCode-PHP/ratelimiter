@@ -8,6 +8,12 @@
 
 Every automated gate of §29.1 passes on a local run. The status stays PENDING until the blocking item of §5 is closed, a green CI run on GitHub; it then turns PASS, and FAIL if a gate fails. PASS covers the automated gates; the human review of gates G2 and G3 is tracked in §5. No score is assigned (E-006).
 
+Toolchain amended 2026-12-02: the complexity check, the secret scan and
+the SBOM run from KaririCode Devkit 1.3.1 (`kcode complexity`,
+`kcode secret:scan` with its self-test, `kcode sbom`), and CI pins kcode
+1.3.1 by version and SHA-256. The copies in `tools/` are gone; the tool
+versions pinned in `devkit.php` do not change.
+
 ## 1. Gates (Spec V4.3.3 §29.1)
 
 All numbers come from local runs on 2026-11-27 (§2), not from CI.

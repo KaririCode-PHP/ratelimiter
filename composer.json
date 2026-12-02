@@ -53,7 +53,7 @@
         "test-conformance": "kcode test --testsuite=conformance",
         "phpstan": "kcode run phpstan analyse --no-progress --memory-limit=1G",
         "psalm": "kcode run psalm --no-cache",
-        "complexity": "@php tools/complexity.php",
+        "complexity": "kcode complexity src tools/complexity-baseline.json",
         "mutation": [
             "Composer\\Config::disableProcessTimeout",
             "kcode run infection --threads=1 --no-progress --show-mutations"
@@ -62,11 +62,11 @@
             "@composer validate --strict",
             "@composer audit --locked",
             "@composer audit --locked --working-dir=.kcode",
-            "@php tools/secret-scan.php",
-            "@php tools/secret-scan.php --self-test",
+            "kcode secret:scan",
+            "kcode secret:scan --self-test",
             "kcode test --group=fail-closed"
         ],
-        "sbom": "@php tools/sbom.php sbom.cdx.json",
+        "sbom": "kcode sbom sbom.cdx.json",
         "cs-check": "kcode cs:fix --check",
         "cs-fix": "kcode cs:fix",
         "check": [

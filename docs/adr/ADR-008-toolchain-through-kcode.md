@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted; supersedes ADR-006 in how the tools are installed and run, and in the lock file |
+| Status | Accepted; amended 2026-12-02 (KaririCode Devkit 1.3.1); supersedes ADR-006 in how the tools are installed and run, and in the lock file |
 | Date | 2026-11-27 |
 | Authors | Walmir Silva <walmir.silva@kariricode.org> |
 | Component | `kariricode/rate-limiter` 4.0.0 |
@@ -23,7 +23,7 @@ Both reasons are gone:
 |---|---|---|
 | Tools | `require-dev` | `devkit.php` pins PHPUnit 11.5.56, PHPStan 2.3.7 with tomasvotruba/cognitive-complexity 1.2.0, Psalm 6.19.1, PHP-CS-Fixer 3.95.27 and Infection 0.35.5 |
 | `require-dev` | the whole toolchain | `nyholm/psr7` ^1.8.2 only: the middleware tests need a PSR-7 and PSR-17 implementation, and it shares `psr/http-message` and `psr/http-factory` with the runtime, so it resolves in the same tree. 1.8.0 and 1.8.1 declare implicitly nullable parameters, which PHP 8.4 deprecates and the suite fails on |
-| `composer phpstan` | level max on `src` and `tests` | level max on `src`, `tests` and `tools`; the cognitive rule runs in the same pass and now reaches the tests |
+| `composer phpstan` | level max on `src` and `tests` | level max on `src` and `tests`; the cognitive rule runs in the same pass and now reaches the tests |
 | `composer psalm` | level 1 on `src` | unchanged; phpredis is read through reflection, because Psalm's stub names the second parameter of `eval()` and `evalSha()` `$keys` where phpredis 6 says `$args`, the name `RedisStore` passes |
 | `composer complexity` | local checker: cyclomatic, nesting, parameters with a baseline of five constructors, named arguments | the ecosystem checker: cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4. It exempts the constructor of a readonly class whose parameters are all promoted, so the baseline is empty |
 | Named arguments | `tools/complexity.php` | `SourceConformanceTest`, with the same rule: a method call, static call or `new` with three or more arguments names all of them, spreads aside |
@@ -37,6 +37,13 @@ Both reasons are gone:
 Infection runs one thread because the Redis integration tests flush database 15, which every process shares. Parallel mutant runs fail each other's tests and count equivalent mutants as killed; kariricode/circuit-breaker measured four such mutants in its first CI run.
 
 CI installs kcode by version and SHA-256. The gates run on PHP 8.4 against Redis 7.4; the suites run again against Redis 5.0, the documented minimum, and on PHP 8.5 with the lowest versions the constraints allow. Redis images are pinned by digest, actions by commit SHA. Pull requests run dependency review.
+
+Amended 2026-12-02: the complexity check, the secret scan and the SBOM
+run from KaririCode Devkit 1.3.1 (`kcode complexity`, `kcode secret:scan`,
+`kcode sbom`), which ships them since 1.3.0. The copies in `tools/` are
+gone, `tools/complexity-baseline.json` lists the accepted breaches, CI
+pins kcode 1.3.1 by version and SHA-256, and the tool versions pinned in
+`devkit.php` do not change.
 
 ## Alternatives Considered
 
@@ -62,4 +69,4 @@ Tooling decides no runtime behaviour. The conformance suite and the fail-closed 
 - Spec V4.3.3 §13, §19, §29.1, §30 and §32.
 - ADR-006 (the gates and their budgets).
 - kariricode/circuit-breaker ADR-005 and kariricode/async-primitives ADR-008 (the same move).
-- KaririCode Devkit 1.2.2: https://github.com/KaririCode-PHP/devkit/releases/tag/v1.2.2
+- KaririCode Devkit 1.3.1: https://github.com/KaririCode-PHP/devkit/releases/tag/v1.3.1
